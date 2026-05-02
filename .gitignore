@@ -9,9 +9,14 @@ __pycache__/
 
 # Datos y modelos gestionados por DVC
 data/raw/*
+!data/raw/*.dvc
+
 data/processed/*
+!data/processed/*.dvc
+
 models/*.pkl
 models/*.joblib
+!models/*.dvc
 
 # MLflow
 mlruns/

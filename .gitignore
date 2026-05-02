@@ -1,0 +1,25 @@
+# Entornos virtuales
+venv/
+.env/
+.venv/
+
+# Cachés de Python
+__pycache__/
+*.py[cod]
+
+# Datos y modelos gestionados por DVC
+data/raw/*
+data/processed/*
+models/*.pkl
+models/*.joblib
+
+# MLflow
+mlruns/
+mlartifacts/
+mlflow.db
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Sistema
+.DS_Store

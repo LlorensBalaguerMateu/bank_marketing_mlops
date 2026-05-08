@@ -11,11 +11,14 @@ from sklearn.metrics import (
     recall_score,
     f1_score,
     roc_auc_score,
+    roc_curve,
     confusion_matrix,
     classification_report
 )
 import mlflow
 import mlflow.sklearn
+import matplotlib.pyplot as plt
+import os
 
 mlflow.set_experiment("Bank_Marketing_Experiments")
 
@@ -96,6 +99,30 @@ with mlflow.start_run(run_name="Logistic_Regression_Baseline"):
     recall = recall_score(y_test, y_pred)
     f1 = f1_score(y_test, y_pred)
     roc_auc = roc_auc_score(y_test, y_proba)
+
+        # Calculamos los puntos de la curva ROC
+    fpr, tpr, thresholds = roc_curve(y_test, y_proba)
+
+    # Creamos la carpeta donde guardaremos gráficos temporales
+    os.makedirs("artifacts", exist_ok=True)
+
+    # Dibujamos la curva ROC
+    plt.figure()
+    plt.plot(fpr, tpr, label=f"ROC AUC = {roc_auc:.4f}")
+    plt.plot([0, 1], [0, 1], linestyle="--", label="Modelo aleatorio")
+
+    plt.title("Curva ROC - Logistic Regression Baseline")
+    plt.xlabel("False Positive Rate")
+    plt.ylabel("True Positive Rate")
+    plt.legend()
+
+    # Guardamos el gráfico como imagen
+    roc_curve_path = "artifacts/roc_curve_logistic_baseline.png"
+    plt.savefig(roc_curve_path)
+    plt.close()
+
+    # Registramos la imagen en MLflow
+    mlflow.log_artifact(roc_curve_path, artifact_path="plots")
 
     # Registramos parámetros en MLflow
     mlflow.log_param("model_type", "LogisticRegression")

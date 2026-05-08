@@ -1,6 +1,21 @@
-#1- Cargar el dataset y comprobar que lo lee correctamente
+#Librerias:
 import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.pipeline import Pipeline
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    roc_auc_score,
+    confusion_matrix,
+    classification_report
+)
 
+#1- Cargar el dataset y comprobar que lo lee correctamente
 df = pd.read_csv('data/raw/bank-full.csv', sep = ';')
    #print(df.head())
    #print(df.shape)
@@ -16,6 +31,74 @@ y = df['y']
    #print(f'Y:\n{y}')
 
 #4.- Separamos entre variables numéricas y variables categóricas
-numeric_features = X[['age', 'balance','day','duration','campaign','pdays','previous']]
-categorical_features = X[['job','marital','education','default','housing','loan','contact','month','poutcome']]
+numeric_features = ['age', 'balance','day','duration','campaign','pdays','previous']
+categorical_features = ['job','marital','education','default','housing','loan','contact','month','poutcome']
+   #print(numeric_features)
+   #print(categorical_features)
 
+#5.- Train/test split
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size = 0.2, random_state = 42, stratify = y)
+   #print(f'Tamaño X_train : {X_train.shape}')
+   #print(f'Tamaño X_test: {X_test.shape}')
+   #print(f'Tamaño y_train: {y_train.shape}')
+   #print(f'Tamaño y_test : {y_test.shape}')
+
+#6.- Preprocesamiento. Standard Scaler y OneHotEncoding
+preprocesor = ColumnTransformer(
+    transformers=[
+        ("num", StandardScaler(), numeric_features),
+        ("cat", OneHotEncoder(handle_unknown="ignore"), categorical_features)
+    ]
+)
+
+X_train_processed = preprocesor.fit_transform(X_train)
+
+# Obtenemos los nombres de las columnas después del preprocesado
+feature_names = preprocesor.get_feature_names_out()
+
+# Convertimos la matriz transformada a DataFrame para poder verla mejor
+X_train_processed_df = pd.DataFrame(
+    X_train_processed.toarray() if hasattr(X_train_processed, "toarray") else X_train_processed,
+    columns=feature_names,
+    index=X_train.index)
+
+   #print(X_train_processed_df.head())
+   #print(X_train_processed_df.shape)
+
+#7.- Creamos el modelo baseline
+model = LogisticRegression(max_iter = 1000)
+
+#8.- Creamos el pipeline: preprocesamiento + modelo
+pipeline = Pipeline(
+    steps=[
+        ('preprocessor', preprocesor),
+        ('model', model)])
+
+#9.- Entrenamos el pipeline con los datos originales de entrenamiento
+pipeline.fit(X_train, y_train)
+
+#10.- Hacemos predicciones sobre los datos originales de test
+y_pred = pipeline.predict(X_test)
+
+# También obtenemos la probabilidad de la clase positiva: 1 = yes
+y_proba = pipeline.predict_proba(X_test)[:, 1]
+
+#11.- Evaluamos el modelo
+accuracy = accuracy_score(y_test, y_pred)
+precision = precision_score(y_test, y_pred)
+recall = recall_score(y_test, y_pred)
+f1 = f1_score(y_test, y_pred)
+roc_auc = roc_auc_score(y_test, y_proba)
+
+print("\nMétricas del modelo baseline:")
+print(f"Accuracy:  {accuracy:.4f}")
+print(f"Precision: {precision:.4f}")
+print(f"Recall:    {recall:.4f}")
+print(f"F1-score:  {f1:.4f}")
+print(f"ROC AUC:   {roc_auc:.4f}")
+
+print("\nMatriz de confusión:")
+print(confusion_matrix(y_test, y_pred))
+
+print("\nReporte de clasificación:")
+print(classification_report(y_test, y_pred))

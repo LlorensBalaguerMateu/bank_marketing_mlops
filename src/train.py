@@ -14,6 +14,10 @@ from sklearn.metrics import (
     confusion_matrix,
     classification_report
 )
+import mlflow
+import mlflow.sklearn
+
+mlflow.set_experiment("Bank_Marketing_Experiments")
 
 #1- Cargar el dataset y comprobar que lo lee correctamente
 df = pd.read_csv('data/raw/bank-full.csv', sep = ';')
@@ -21,7 +25,7 @@ df = pd.read_csv('data/raw/bank-full.csv', sep = ';')
    #print(df.shape)
 
 #2.- Convertimos la variable objetivo (y) en 0: 'no' //  1:'yes'
-df['y'] = df['y'].replace({'no': 0, 'yes': 1})
+df["y"] = df["y"].map({"no": 0, "yes": 1})
    #print(df['y'].value_counts())
 
 #3.- Separamos las 'x' e 'y'.
@@ -74,31 +78,53 @@ pipeline = Pipeline(
         ('preprocessor', preprocesor),
         ('model', model)])
 
-#9.- Entrenamos el pipeline con los datos originales de entrenamiento
-pipeline.fit(X_train, y_train)
+#9.- Iniciamos una ejecución de MLflow para registrar este experimento
+with mlflow.start_run(run_name="Logistic_Regression_Baseline"):
 
-#10.- Hacemos predicciones sobre los datos originales de test
-y_pred = pipeline.predict(X_test)
+    # Entrenamos el pipeline con los datos originales de entrenamiento
+    pipeline.fit(X_train, y_train)
 
-# También obtenemos la probabilidad de la clase positiva: 1 = yes
-y_proba = pipeline.predict_proba(X_test)[:, 1]
+    # Hacemos predicciones sobre los datos originales de test
+    y_pred = pipeline.predict(X_test)
 
-#11.- Evaluamos el modelo
-accuracy = accuracy_score(y_test, y_pred)
-precision = precision_score(y_test, y_pred)
-recall = recall_score(y_test, y_pred)
-f1 = f1_score(y_test, y_pred)
-roc_auc = roc_auc_score(y_test, y_proba)
+    # Obtenemos la probabilidad de la clase positiva: 1 = yes
+    y_proba = pipeline.predict_proba(X_test)[:, 1]
 
-print("\nMétricas del modelo baseline:")
-print(f"Accuracy:  {accuracy:.4f}")
-print(f"Precision: {precision:.4f}")
-print(f"Recall:    {recall:.4f}")
-print(f"F1-score:  {f1:.4f}")
-print(f"ROC AUC:   {roc_auc:.4f}")
+    # Calculamos métricas
+    accuracy = accuracy_score(y_test, y_pred)
+    precision = precision_score(y_test, y_pred)
+    recall = recall_score(y_test, y_pred)
+    f1 = f1_score(y_test, y_pred)
+    roc_auc = roc_auc_score(y_test, y_proba)
 
-print("\nMatriz de confusión:")
-print(confusion_matrix(y_test, y_pred))
+    # Registramos parámetros en MLflow
+    mlflow.log_param("model_type", "LogisticRegression")
+    mlflow.log_param("max_iter", 1000)
+    mlflow.log_param("test_size", 0.2)
+    mlflow.log_param("random_state", 42)
+    mlflow.log_param("class_weight", "None")
+    mlflow.log_param("use_duration", True)
 
-print("\nReporte de clasificación:")
-print(classification_report(y_test, y_pred))
+    # Registramos métricas en MLflow
+    mlflow.log_metric("accuracy", accuracy)
+    mlflow.log_metric("precision", precision)
+    mlflow.log_metric("recall", recall)
+    mlflow.log_metric("f1_score", f1)
+    mlflow.log_metric("roc_auc", roc_auc)
+
+    # Guardamos el pipeline completo en MLflow
+    mlflow.sklearn.log_model(pipeline, "model")
+
+    # Mostramos resultados por terminal
+    print("\nMétricas del modelo baseline:")
+    print(f"Accuracy:  {accuracy:.4f}")
+    print(f"Precision: {precision:.4f}")
+    print(f"Recall:    {recall:.4f}")
+    print(f"F1-score:  {f1:.4f}")
+    print(f"ROC AUC:   {roc_auc:.4f}")
+
+    print("\nMatriz de confusión:")
+    print(confusion_matrix(y_test, y_pred))
+
+    print("\nReporte de clasificación:")
+    print(classification_report(y_test, y_pred))

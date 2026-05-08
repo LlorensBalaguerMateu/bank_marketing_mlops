@@ -73,7 +73,7 @@ X_train_processed_df = pd.DataFrame(
    #print(X_train_processed_df.shape)
 
 #7.- Creamos el modelo baseline
-model = LogisticRegression(max_iter = 1000)
+model = LogisticRegression(max_iter = 1000, class_weight='balanced')
 
 #8.- Creamos el pipeline: preprocesamiento + modelo
 pipeline = Pipeline(
@@ -82,7 +82,7 @@ pipeline = Pipeline(
         ('model', model)])
 
 #9.- Iniciamos una ejecución de MLflow para registrar este experimento
-with mlflow.start_run(run_name="Logistic_Regression_Baseline"):
+with mlflow.start_run(run_name="Logistic_Regression_Balanced"):
 
     # Entrenamos el pipeline con los datos originales de entrenamiento
     pipeline.fit(X_train, y_train)
@@ -117,7 +117,7 @@ with mlflow.start_run(run_name="Logistic_Regression_Baseline"):
     plt.legend()
 
     # Guardamos el gráfico como imagen
-    roc_curve_path = "artifacts/roc_curve_logistic_baseline.png"
+    roc_curve_path = "artifacts/roc_curve_logistic_balanced.png"
     plt.savefig(roc_curve_path)
     plt.close()
 
@@ -129,7 +129,7 @@ with mlflow.start_run(run_name="Logistic_Regression_Baseline"):
     mlflow.log_param("max_iter", 1000)
     mlflow.log_param("test_size", 0.2)
     mlflow.log_param("random_state", 42)
-    mlflow.log_param("class_weight", "None")
+    mlflow.log_param("class_weight", "balanced")
     mlflow.log_param("use_duration", True)
 
     # Registramos métricas en MLflow
